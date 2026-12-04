@@ -1,91 +1,138 @@
-﻿using System;
-using AoC.Common;
+﻿using AoC.Common;
 
 namespace AoC.Days
 {
-    
     public class Day03 : Day
     {
+        private static char[,] ParseInput(List<string> lines)
+        {
+            if (lines[0].Contains("|"))
+            {
+                lines = lines.SelectMany(l => l.Split('|')).ToList();
+            }
+
+            var matrix = new char[lines.Count, lines[0].Length];
+            for (int i = 0; i < lines.Count; i++)
+            {
+                for (int j = 0; j < lines[i].Length; j++)
+                {
+                    matrix[i, j] = lines[i][j];
+                }
+            }
+            return matrix;
+        }
 
         protected override void DoPart1(List<string> lines, out long val)
         {
-            var sum = 0L;
-            
-            foreach(var item in lines)
-            {
-                sum += GetValue(item);
-            }
+            long count = 0l;
 
-            val = sum;
+            var map = ParseInput(lines);
+
+            count = GetValue(map);
+            val = count;
         }
 
-        private static int GetValue(string battery)
+        private static long GetValue(char[,] map)
         {
-            int first = 0, second = 0;
-            for(int i = 0; i < battery.Length; i++)
+            var count = 0L;
+            for (var row = 0; row < map.GetLength(0); row++)
             {
-                var num = int.Parse(battery[i].ToString());
-                if(num > first && i != battery.Length - 1)
+                for (var col = 0; col < map.GetLength(1); col++)
                 {
-                    first = num;
-                    second = 0;
-                }
-                else if(num > second)
-                {
-                    second = num;
+                    if (map[row, col] != '#')
+                    {
+                        continue;
+                    }
+
+                    var maxDistance = Math.Min(map.GetLength(0) - row - 1, map.GetLength(1) - col - 1);
+                    for (var distance = 1; distance <= maxDistance; distance++)
+                    {
+                        if (MakesPerfectSquare(map, row, col, distance))
+                        {
+                            count++;
+                        }
+                    }
                 }
             }
-            var val = $"{first}{second}";
-            return int.Parse(val);
+
+            return count;
+        }
+
+        private static bool MakesPerfectSquare(char[,] map, int row, int col, int distance)
+        {
+            return map[row, col + distance] == '#'
+                && map[row + distance, col] == '#'
+                && map[row + distance, col + distance] == '#';
         }
 
         protected override void DoPart2(List<string> lines, out long val)
         {
-            var sum = 0L;
+            long count = 0l;
 
-            foreach (var item in lines)
-            {
-                var result  = GetValue2(item);
-                Console.WriteLine(result);
-                sum += result;
-            }
+            var map = ParseInput(lines);
 
-            val = sum;
+            count = GetValue2(map);
+            val = count;
         }
-        private static long GetValue2(string current)
+
+        private static long GetValue2(char[,] map)
         {
-            const int required = 12;
+            var rows = map.GetLength(0);
+            var cols = map.GetLength(1);
+            var count = 0L;
 
-            var n = current.Length;
-            var resultChars = new char[required];
-            int start = 0;
-
-            for (int pos = 0; pos < required; pos++)
+            for (var row = 0; row < rows; row++)
             {
-                int remainingNeeded = required - pos;
-
-                int endInclusive = n - remainingNeeded;
-                char best = '\0';
-                int bestIndex = start;
-                for (int i = start; i <= endInclusive; i++)
+                for (var col = 0; col < cols; col++)
                 {
-                    var c = current[i];
-                    if (c > best)
+                    if (map[row, col] != '#')
                     {
-                        best = c;
-                        bestIndex = i;
+                        continue;
+                    }
 
-                        if (best == '9')
-                            break;
+                    var anchor = row * cols + col;
+                    for (var rowOffset = -(rows - 1); rowOffset < rows; rowOffset++)
+                    {
+                        for (var colOffset = -(cols - 1); colOffset < cols; colOffset++)
+                        {
+                            if (rowOffset == 0 && colOffset == 0)
+                            {
+                                continue;
+                            }
+
+                            var firstCornerRow = row + rowOffset;
+                            var firstCornerCol = col + colOffset;
+                            var secondCornerRow = row - colOffset;
+                            var secondCornerCol = col + rowOffset;
+                            var oppositeCornerRow = row + rowOffset - colOffset;
+                            var oppositeCornerCol = col + colOffset + rowOffset;
+
+                            if (!IsFilled(firstCornerRow, firstCornerCol)
+                                || !IsFilled(secondCornerRow, secondCornerCol)
+                                || !IsFilled(oppositeCornerRow, oppositeCornerCol))
+                            {
+                                continue;
+                            }
+
+                            if (anchor < firstCornerRow * cols + firstCornerCol
+                                && anchor < secondCornerRow * cols + secondCornerCol
+                                && anchor < oppositeCornerRow * cols + oppositeCornerCol)
+                            {
+                                count++;
+                            }
+                        }
                     }
                 }
-
-                resultChars[pos] = best;
-                start = bestIndex + 1;
             }
 
-            var resultStr = new string(resultChars);
-            return long.Parse(resultStr);
+            return count;
+
+            bool IsFilled(int row, int col)
+            {
+                return row >= 0 && row < rows
+                    && col >= 0 && col < cols
+                    && map[row, col] == '#';
+            }
         }
     }
 }

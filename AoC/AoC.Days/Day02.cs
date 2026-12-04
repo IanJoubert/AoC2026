@@ -1,94 +1,87 @@
-﻿using System;
-using AoC.Common;
+﻿using AoC.Common;
 
 namespace AoC.Days
 {
-    
     public class Day02 : Day
     {
-        private static List<Tuple<long, long>> ParseInput(List<string> lines)
-        {
-            var list = new List<Tuple<long, long>>();
-            foreach (var item in lines)
-            {
-                var items = item.Split(',');
-                foreach(var t in items)
-                {
-                    var startandend = t.Split("-");
-                    list.Add(new Tuple<long, long>(long.Parse(startandend[0]), long.Parse(startandend[1])));
-                }
-            }
-            return list;
-        }
+        private const string WaypointPattern = "roygbv";
 
         protected override void DoPart1(List<string> lines, out long val)
         {
-            var sum = 0L;
-            var instructions = ParseInput(lines);
+            var position = 0;
+            long distance = 0;
 
-            foreach (var items in instructions)
+            foreach (var instruction in lines.SelectMany(line => line.Trim()))
             {
-                for (long i = items.Item1; i <= items.Item2; i++)
+                var nextPosition = WaypointPattern.IndexOf(instruction);
+                if (nextPosition < 0)
                 {
-                    sum += GetValue(i.ToString());
+                    throw new ArgumentException($"Invalid waypoint instruction: '{instruction}'.", nameof(lines));
                 }
-            }
-            
-            val = sum;
-        }
 
-        private static long GetValue(string current)
-        {
-            var first = current.Substring(0, current.Length / 2);
-            var second = current.Substring(current.Length / 2);
+                var steps = (nextPosition - position + WaypointPattern.Length) % WaypointPattern.Length;
+                if (steps == 0)
+                {
+                    steps = WaypointPattern.Length;
+                }
 
-            if (first.Equals(second))
-            {
-                // Console.WriteLine($"Found match: {current}");
-                return long.Parse(current);
+                distance += steps;
+                position = nextPosition;
             }
-            return 0;
+
+            val = distance;
         }
 
         protected override void DoPart2(List<string> lines, out long val)
         {
-            var sum = 0L;
-            var instructions = ParseInput(lines);
-
-            foreach (var items in instructions)
+            var remaining = new int[WaypointPattern.Length];
+            foreach (var instruction in lines.SelectMany(line => line.Trim()))
             {
-                for (long i = items.Item1; i <= items.Item2; i++)
+                var instructionPosition = WaypointPattern.IndexOf(instruction);
+                if (instructionPosition < 0)
                 {
-                    sum += GetValue2(i.ToString());
+                    throw new ArgumentException($"Invalid waypoint instruction: '{instruction}'.", nameof(lines));
                 }
+
+                remaining[instructionPosition]++;
             }
 
-            val = sum;
-        }
+            var position = 0;
+            long distance = 0;
+            var instructionsLeft = remaining.Sum();
 
-        private static long GetValue2(string current)
-        {
-            var len = current.Length;
-            for (int partLen = 1; partLen <= len / 2; partLen++)
+            while (instructionsLeft > 0)
             {
-                if (len % partLen != 0)
-                    continue;
+                var bestPosition = -1;
+                var furthestDistance = 0;
 
-                var part = current.Substring(0, partLen);
-                var repeatCount = len / partLen;
-
-                var sb = new System.Text.StringBuilder(len);
-                for (int i = 0; i < repeatCount; i++)
-                    sb.Append(part);
-
-                if (sb.ToString().Equals(current, StringComparison.Ordinal))
+                for (var candidate = 0; candidate < remaining.Length; candidate++)
                 {
-                    // Console.WriteLine($"Found match: {current} (pattern: {part})");
-                    return long.Parse(current);
+                    if (remaining[candidate] == 0)
+                    {
+                        continue;
+                    }
+
+                    var candidateDistance = (candidate - position + WaypointPattern.Length) % WaypointPattern.Length;
+                    if (candidateDistance == 0)
+                    {
+                        candidateDistance = WaypointPattern.Length;
+                    }
+
+                    if (candidateDistance > furthestDistance)
+                    {
+                        furthestDistance = candidateDistance;
+                        bestPosition = candidate;
+                    }
                 }
+
+                distance += furthestDistance;
+                position = bestPosition;
+                remaining[bestPosition]--;
+                instructionsLeft--;
             }
 
-            return 0;
+            val = distance;
         }
     }
 }

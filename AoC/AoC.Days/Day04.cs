@@ -2,170 +2,114 @@
 
 namespace AoC.Days
 {
-
     public class Day04 : Day
     {
-
-        private char[,] BuildFloor(List<string> lines)
+        private static List<string> ParseInput(List<string> lines)
         {
-
-            var floor = new char[lines.Count, lines[0].Length];
-            for (int i = 0; i < lines.Count; i++)
+            if (lines[0].Contains("|"))
             {
-                for (int j = 0; j < lines[0].Length; j++)
-                {
-                    floor[i, j] = lines[i][j];
-                }
+                lines = lines.SelectMany(l => l.Split('|')).ToList();
             }
-            return floor;
-        }
 
-        private void PrintFloor(char[,] floor)
-        {
-            for (int i = 0; i < floor.GetLength(0); i++)
-            {
-                for (int j = 0; j < floor.GetLength(1); j++)
-                {
-                    Console.Write(floor[i, j]);
-                }
-                Console.WriteLine();
-            }
+            return lines;
         }
 
         protected override void DoPart1(List<string> lines, out long val)
         {
-            var sum = 0;
+            long count = 0l;
 
-            var floor = BuildFloor(lines);
+            var parsedlines = ParseInput(lines);
 
-            for (int i = 0; i < floor.GetLength(0); i++)
+            count = GetValue(parsedlines);
+            val = count;
+        }
+
+        private static long GetValue(List<string> lines)
+        {
+            var count = 0L;
+            foreach (var line in lines)
             {
-                for (int j = 0; j < floor.GetLength(1); j++)
+                var uniqueChars = line.Distinct().Where(c => c != '?');
+                if(uniqueChars.Count() == 0)
                 {
-                    sum += GetValue(floor, i, j);
+                    uniqueChars = new List<char> { 'b' };
+                }
+                var minimumRequired = uniqueChars.Count();
+                
+
+                while(minimumRequired <= line.Length) {
+                    var testsets = GetCombinationsWithRepetition(string.Concat(uniqueChars), minimumRequired);
+                    if(testsets.Any(testset => DoesMatch(line, testset)))
+                    {
+                        count += minimumRequired;
+                        break;
+                    }
+                    minimumRequired++;
                 }
 
-                //PrintFloor(floor);
             }
-
-            val = sum;
+            return count;
         }
 
-        private static int GetValue(char[,] floor, int i, int j)
+        public static bool DoesMatch(string line, string pattern)
         {
-            if (floor[i, j] != '@')
+            while (pattern.Length < line.Length)
             {
-                return 0;
-            }
-            var counter = 0;
-            if (i > 0 && floor[i - 1, j] == '@')
-            {
-                counter++;
-            }
-            if (i < floor.GetLength(0) - 1 && floor[i + 1, j] == '@')
-            {
-                counter++;
-            }
-            if (j > 0 && floor[i, j - 1] == '@')
-            {
-                counter++;
-            }
-            if (j < floor.GetLength(1) - 1 && floor[i, j + 1] == '@')
-            {
-                counter++;
-            }
-            if (i > 0 && j > 0 && floor[i - 1, j - 1] == '@')
-            {
-                counter++;
-            }
-            if (i > 0 && j < floor.GetLength(1) - 1 && floor[i - 1, j + 1] == '@')
-            {
-                counter++;
-            }
-            if (i < floor.GetLength(0) - 1 && j > 0 && floor[i + 1, j - 1] == '@')
-            {
-                counter++;
-            }
-            if (i < floor.GetLength(0) - 1 && j < floor.GetLength(1) - 1 && floor[i + 1, j + 1] == '@')
-            {
-                counter++;
+                pattern += pattern;
             }
 
-            if (counter < 4)
+            for(int i = 0; i < line.Length; i++)
             {
-                return 1;
+                if (line[i] != '?' && line[i] != pattern[i])
+                {
+                    return false;
+                }
             }
-            return 0;
+            return true;
         }
+
+
+        public static IEnumerable<string> GetCombinationsWithRepetition(string chars, int length)
+        {
+            if (length == 1)
+            {
+                foreach (char c in chars)
+                {
+                    yield return c.ToString();
+                }
+            }
+            else
+            {
+                foreach (char c in chars)
+                {
+                    foreach (string subCombo in GetCombinationsWithRepetition(chars, length - 1))
+                    {
+                        yield return c + subCombo;
+                    }
+                }
+            }
+        }
+
 
         protected override void DoPart2(List<string> lines, out long val)
         {
-            var sum = 0;
-            var oldSum = -1;
+            long count = 0l;
 
-            var floor = BuildFloor(lines);
+            var parsedlines = ParseInput2(lines);
 
-            while (sum > oldSum)
-            {
-                oldSum = sum;
-                for (int i = 0; i < floor.GetLength(0); i++)
-                {
-                    for (int j = 0; j < floor.GetLength(1); j++)
-                    {
-                        sum += GetValue2(ref floor, i, j);
-                    }
-
-                    //PrintFloor(floor);
-                }
-            }
-            val = sum;
+            count = GetValue(parsedlines);
+            val = count;
         }
-        private static int GetValue2(ref char[,] floor, int i, int j)
+
+        private static List<string> ParseInput2(List<string> lines)
         {
-            if (floor[i, j] != '@')
+            if (lines[0].Contains("|"))
             {
-                return 0;
-            }
-            var counter = 0;
-            if (i > 0 && floor[i - 1, j] == '@')
-            {
-                counter++;
-            }
-            if (i < floor.GetLength(0) - 1 && floor[i + 1, j] == '@')
-            {
-                counter++;
-            }
-            if (j > 0 && floor[i, j - 1] == '@')
-            {
-                counter++;
-            }
-            if (j < floor.GetLength(1) - 1 && floor[i, j + 1] == '@')
-            {
-                counter++;
-            }
-            if (i > 0 && j > 0 && floor[i - 1, j - 1] == '@')
-            {
-                counter++;
-            }
-            if (i > 0 && j < floor.GetLength(1) - 1 && floor[i - 1, j + 1] == '@')
-            {
-                counter++;
-            }
-            if (i < floor.GetLength(0) - 1 && j > 0 && floor[i + 1, j - 1] == '@')
-            {
-                counter++;
-            }
-            if (i < floor.GetLength(0) - 1 && j < floor.GetLength(1) - 1 && floor[i + 1, j + 1] == '@')
-            {
-                counter++;
+                lines = lines.SelectMany(l => l.Split('|')).ToList();
             }
 
-            if (counter < 4)
-            {
-                floor[i, j] = 'X';
-                return 1;
-            }
-            return 0;
+            return new List<string> { string.Join("", lines) };
         }
+
     }
 }
